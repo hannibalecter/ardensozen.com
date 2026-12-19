@@ -146,21 +146,14 @@
   .card .v.date { font-size: 2rem; }
   .card .v small { font-size: 1.05rem; font-weight: 400; -webkit-text-fill-color: var(--muted); }
 
-  /* Family tree */
+  /* ---------- Family tree ---------- */
   #tree h2 { font-weight: 200; font-size: clamp(2rem, 6vw, 3.6rem); margin-bottom: 50px; text-align: center; }
   #tree h2 b { font-weight: 800; background: linear-gradient(90deg, var(--sky), #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tree { overflow-x: auto; width: 100%; padding: 10px 0 24px; }
+  /* The tree keeps its look and is scaled down automatically on narrow screens (no sideways scroll) */
+  .tree { width: 100%; display: flex; justify-content: center; align-items: flex-start; }
   .tree ul { display: flex; justify-content: center; padding-top: 28px; position: relative; list-style: none; }
-  .tree .root { padding-top: 0; min-width: max-content; margin: 0 auto; }
   .tree li { list-style: none; position: relative; padding: 28px 10px 0; text-align: center; }
-  .tree li::before, .tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 28px; border-top: 2px solid var(--line); }
-  .tree li::after { right: auto; left: 50%; border-left: 2px solid var(--line); }
-  .tree li:only-child::before, .tree li:only-child::after { display: none; }
   .tree li:only-child { padding-top: 0; }
-  .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
-  .tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 10px 0 0; }
-  .tree li:first-child::after { border-radius: 10px 0 0 0; }
-  .tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; border-left: 2px solid var(--line); height: 28px; }
   .person {
     display: inline-block; min-width: 140px; padding: 14px 20px; border-radius: 14px;
     background: linear-gradient(160deg, rgba(56,189,248,.18), rgba(10,26,68,.7));
@@ -172,6 +165,32 @@
   .person .y { color: var(--muted); font-size: .8rem; }
   .person.me { border-color: var(--cyan); background: linear-gradient(160deg, var(--blue), #4c1d95); box-shadow: 0 0 30px rgba(34,211,238,.5); }
   .person.me .y { color: #cfe3ff; }
+  .couple { display: inline-flex; align-items: center; gap: 0; }
+  .couple .bond, .union .bond {
+    width: 46px; height: 2px; position: relative;
+    background: linear-gradient(90deg, var(--cyan), #8b5cf6);
+    box-shadow: 0 0 10px rgba(56,189,248,.6);
+  }
+  .couple .bond::after, .union .bond::after {
+    content: "♥"; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%); font-size: .75rem; color: #fff;
+    background: var(--navy); border: 1px solid var(--line);
+    border-radius: 50%; width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .person { min-height: 72px; display: inline-flex; flex-direction: column; justify-content: center; text-align: center; white-space: nowrap; }
+
+  /* Two families meeting: father's side | marriage + child | mother's side */
+  .family { position: relative; display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: center; padding-bottom: 40px; transform-origin: top center; }
+  .tree .side { padding-top: 0; }
+  .union { position: relative; height: 72px; width: 0; margin-top: 128px; } /* 128px = couple row (72) + connectors (56) */
+  .union .bond { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 60px; }
+  .union .child { position: absolute; top: 50%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+  .union .drop { position: relative; width: 2px; height: 64px; background: linear-gradient(180deg, #8b5cf6, var(--cyan)); box-shadow: 0 0 10px rgba(56,189,248,.6); }
+
+  .person.inlaw { border-style: dashed; }
+  #lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #lines .ln { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
   footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 40px 0; }
 </style>
@@ -233,27 +252,59 @@
   <div class="label reveal" data-i18n="family"></div>
   <h2 class="reveal" data-i18n="treeTitle"></h2>
   <div class="tree reveal">
-    <!-- Each <li> is a person. Add children with a nested <ul>. -->
-    <ul class="root">
-      <li>
-        <div class="person"><div class="n" data-i18n="grandfather"></div><div class="y">1940</div></div>
-        <ul>
-          <li>
-            <div class="person"><div class="n" data-i18n="father"></div><div class="y">1970</div></div>
-            <ul>
-              <li><div class="person me"><div class="n">Arden Sözen</div><div class="y">2026</div></div></li>
-              <li><div class="person"><div class="n" data-i18n="sibling"></div><div class="y">2003</div></div></li>
-            </ul>
-          </li>
-          <li>
-            <div class="person"><div class="n" data-i18n="uncle"></div><div class="y">1973</div></div>
-            <ul>
-              <li><div class="person"><div class="n" data-i18n="cousin"></div><div class="y">2001</div></div></li>
-            </ul>
-          </li>
-        </ul>
-      </li>
-    </ul>
+    <div class="family">
+      <svg id="lines" aria-hidden="true"></svg>
+
+      <!-- Father's side -->
+      <ul class="side">
+        <li>
+          <div class="couple">
+            <div class="person" id="mehmet"><div class="n">Mehmet Sözen</div><div class="y" data-i18n="grandfather"></div></div>
+            <div class="bond"></div>
+            <div class="person" id="meral"><div class="n">Meral Sözen</div><div class="y" data-i18n="grandmotherP"></div></div>
+          </div>
+          <ul>
+            <li>
+              <!-- Melodi and Emre, with their child -->
+              <div class="couple">
+                <div class="person inlaw" id="melodi"><div class="n">Melodi Sözen</div><div class="y" data-i18n="auntP"></div></div>
+                <div class="bond"></div>
+                <div class="person" id="emre"><div class="n">Emre Sözen</div><div class="y" data-i18n="uncleP"></div></div>
+              </div>
+              <ul>
+                <li><div class="person" id="okyanus"><div class="n">Okyanus Sözen</div><div class="y" data-i18n="cousin"></div></div></li>
+              </ul>
+            </li>
+            <li><div class="person" id="eren"><div class="n">Eren Sözen</div><div class="y" data-i18n="father"></div></div></li>
+          </ul>
+        </li>
+      </ul>
+
+      <!-- Parents' marriage and their child -->
+      <div class="union">
+        <div class="bond"></div>
+        <div class="child">
+          <div class="drop"></div>
+          <div class="person me"><div class="n">Arden Sözen</div><div class="y">2026</div></div>
+        </div>
+      </div>
+
+      <!-- Mother's side -->
+      <ul class="side">
+        <li>
+          <div class="couple">
+            <div class="person" id="metin"><div class="n">Metin Aydın</div><div class="y" data-i18n="grandfather"></div></div>
+            <div class="bond"></div>
+            <div class="person" id="sennur"><div class="n">Şennur Aydın</div><div class="y" data-i18n="grandmother"></div></div>
+          </div>
+          <ul>
+            <li><div class="person" id="izgu"><div class="n">İzgü Selis Sözen</div><div class="y" data-i18n="mother"></div></div></li>
+            <li><div class="person" id="onat"><div class="n">Onat Aydın</div><div class="y" data-i18n="uncle"></div></div></li>
+          </ul>
+        </li>
+      </ul>
+
+    </div>
   </div>
 </section>
 
@@ -273,10 +324,14 @@
       height: "Boy",
       family: "Aile",
       treeTitle: "Soy<b>ağacı</b>",
-      grandfather: "Büyükbaba",
       father: "Baba",
-      sibling: "Kardeş",
-      uncle: "Amca",
+      mother: "Anne",
+      grandfather: "Dede",
+      grandmother: "Anneanne",
+      grandmotherP: "Babaanne",
+      uncle: "Dayı",
+      uncleP: "Amca",
+      auntP: "Yenge",
       cousin: "Kuzen",
       rights: "Tüm hakları saklıdır."
     },
@@ -291,10 +346,14 @@
       height: "Height",
       family: "Family",
       treeTitle: "Family <b>Tree</b>",
-      grandfather: "Grandfather",
       father: "Father",
-      sibling: "Sibling",
+      mother: "Mother",
+      grandfather: "Grandfather",
+      grandmother: "Grandmother",
+      grandmotherP: "Grandmother",
       uncle: "Uncle",
+      uncleP: "Uncle",
+      auntP: "Aunt",
       cousin: "Cousin",
       rights: "All rights reserved."
     }
@@ -323,6 +382,7 @@
     document.querySelectorAll(".lang button").forEach(b =>
       b.classList.toggle("active", b.dataset.lang === lang));
     if (save) { try { localStorage.setItem("lang", lang); } catch (e) {} }
+    if (typeof drawTree === "function") drawTree();
   }
 
   document.querySelectorAll(".lang button").forEach(b =>
@@ -368,6 +428,64 @@
     });
   }, { threshold: 0.55 });
   document.querySelectorAll("section[data-bg]").forEach(s => bgIO.observe(s));
+
+  /* ---------- Family tree ----------
+     1) stretch the parents' marriage line so it touches both boxes
+     2) draw the connecting arrows from the real box positions
+        (Mehmet + Meral -> Emre and Eren, Metin + Şennur -> İzgü and Onat)
+     3) scale the whole tree down when the screen is narrow (no sideways scroll) */
+  function drawTree() {
+    const box = document.querySelector(".tree");
+    const fam = document.querySelector(".family");
+    const svg = document.getElementById("lines");
+    const bond = document.querySelector(".union .bond");
+    if (!box || !fam || !svg || !bond || !fam.offsetWidth) return;
+
+    fam.style.transform = "none";
+    const F = fam.getBoundingClientRect();
+    const k = F.width / fam.offsetWidth || 1;           // ignores animation scaling
+    const R = id => {
+      const q = document.getElementById(id).getBoundingClientRect();
+      const l = (q.left - F.left) / k, t = (q.top - F.top) / k, w = q.width / k, h = q.height / k;
+      return { l: l, t: t, r: l + w, b: t + h, cx: l + w / 2, cy: t + h / 2 };
+    };
+
+    // 1) Eren + İzgü marriage line
+    const eren = R("eren"), izgu = R("izgu");
+    bond.style.width = Math.max(izgu.l - eren.r, 20) + "px";
+
+    // 2) arrows
+    const mehmet = R("mehmet"), meral = R("meral"), metin = R("metin"), sennur = R("sennur");
+    const melodi = R("melodi"), emre = R("emre"), okyanus = R("okyanus"), onat = R("onat");
+    const P  = { x: (mehmet.r + meral.l) / 2,  y: mehmet.cy };   // Mehmet + Meral
+    const M  = { x: (metin.r + sennur.l) / 2,  y: metin.cy };    // Metin + Şennur
+    const EM = { x: (melodi.r + emre.l) / 2,   y: melodi.cy };   // Melodi + Emre
+
+    let out = '';
+    const path = (d) => { out += '<path class="ln" d="' + d + '"/>'; };
+    const family = (bondPt, kids) => {
+      const yBar = kids[0].t - 28;
+      const xs = kids.map(c => c.cx).concat(bondPt.x);
+      path("M" + bondPt.x + " " + bondPt.y + "V" + yBar);
+      path("M" + Math.min.apply(null, xs) + " " + yBar + "H" + Math.max.apply(null, xs));
+      kids.forEach(c => path("M" + c.cx + " " + yBar + "V" + c.t));
+    };
+    family(P, [emre, eren]);       // Mehmet + Meral  -> Emre, Eren
+    family(M, [izgu, onat]);       // Metin + Şennur  -> İzgü, Onat
+    path("M" + EM.x + " " + EM.y + "V" + okyanus.t);   // Melodi + Emre -> Okyanus
+    svg.setAttribute("viewBox", "0 0 " + fam.offsetWidth + " " + fam.offsetHeight);
+    svg.innerHTML = out;
+
+    // 3) fit to screen
+    const s = Math.min(1, box.clientWidth / fam.offsetWidth);
+    fam.style.transform = s < 1 ? "scale(" + s + ")" : "none";
+    box.style.height = (fam.offsetHeight * s) + "px";
+  }
+
+  drawTree();
+  addEventListener("load", drawTree);
+  addEventListener("resize", drawTree);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawTree);
 </script>
 </body>
 </html>
