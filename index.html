@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arden Sözen</title>
+<meta name="description" content="Arden Sözen personal page">
+<style>
+  :root {
+    --black: #03060f;
+    --navy: #0a1a44;
+    --blue: #1e5eff;
+    --sky: #38bdf8;
+    --cyan: #22d3ee;
+    --text: #eaf2ff;
+    --muted: #8fa6d1;
+    --line: rgba(120,170,255,.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* Scroll progress bar */
+  #progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: linear-gradient(90deg, var(--cyan), var(--blue), #7c3aed);
+    z-index: 50; box-shadow: 0 0 12px var(--sky);
+  }
+
+  /* Language switcher */
+  .lang {
+    position: fixed; top: 18px; right: 18px; z-index: 60;
+    display: flex; padding: 4px; border-radius: 999px;
+    background: rgba(10,26,68,.6); border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .lang button {
+    border: 0; background: transparent; color: var(--muted);
+    font: 600 .8rem/1 inherit; letter-spacing: .12em;
+    padding: 9px 15px; border-radius: 999px; cursor: pointer;
+    transition: background .3s ease, color .3s ease, box-shadow .3s ease;
+  }
+  .lang button:hover { color: #fff; }
+  .lang button.active {
+    color: #fff; background: linear-gradient(135deg, var(--blue), #7c3aed);
+    box-shadow: 0 0 16px rgba(56,189,248,.5);
+  }
+
+  /* Background layers: smooth change per section */
+  .bg { position: fixed; inset: 0; z-index: -3; opacity: 0; transition: opacity 1.4s ease; }
+  .bg.on { opacity: 1; }
+  .bg1 { background: radial-gradient(circle at 30% 20%, #0f2a7a 0%, #06123a 45%, #02040c 100%); }
+  .bg2 { background: radial-gradient(circle at 75% 30%, #0b4a8f 0%, #0a1f55 45%, #02050f 100%); }
+  .bg3 { background: radial-gradient(circle at 50% 80%, #1b2a9c 0%, #0a1240 45%, #010208 100%); }
+
+  /* Floating blurred orbs */
+  .blob { position: fixed; border-radius: 50%; filter: blur(90px); z-index: -2; opacity: .55; animation: float 16s ease-in-out infinite; }
+  .b1 { width: 420px; height: 420px; background: var(--blue); top: -100px; left: -120px; }
+  .b2 { width: 360px; height: 360px; background: var(--cyan); bottom: -80px; right: -100px; animation-delay: -5s; opacity: .35; }
+  .b3 { width: 300px; height: 300px; background: #7c3aed; top: 45%; left: 55%; animation-delay: -9s; opacity: .3; }
+  @keyframes float {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(60px,-40px) scale(1.15); }
+    66% { transform: translate(-40px,50px) scale(.9); }
+  }
+
+  /* Star texture */
+  .stars {
+    position: fixed; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 70% 20%, #bcd6ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 40% 75%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 85% 65%, #9fd0ff 50%, transparent 51%),
+      radial-gradient(1px 1px at 10% 85%, #fff 50%, transparent 51%);
+    background-size: 600px 600px;
+    animation: drift 80s linear infinite;
+  }
+  @keyframes drift { to { background-position: 600px 600px; } }
+
+  section {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 90px 24px;
+    scroll-snap-align: start;
+    position: relative;
+  }
+  .label {
+    letter-spacing: .35em; text-transform: uppercase; font-size: .75rem;
+    color: var(--cyan); margin-bottom: 20px;
+    text-shadow: 0 0 14px rgba(34,211,238,.6);
+  }
+
+  /* Transition animations */
+  .reveal { opacity: 0; transform: translateY(70px) scale(.96); filter: blur(10px);
+    transition: opacity 1s ease, transform 1s cubic-bezier(.2,.8,.2,1), filter 1s ease; }
+  .reveal.show { opacity: 1; transform: none; filter: none; }
+  .from-left.reveal { transform: translateX(-90px); }
+  .from-right.reveal { transform: translateX(90px); }
+  .from-left.reveal.show, .from-right.reveal.show { transform: none; }
+
+  /* Hero */
+  #hero h1 {
+    font-size: clamp(3rem, 11vw, 8rem); font-weight: 200; letter-spacing: .02em; text-align: center;
+    line-height: 1.05;
+  }
+  #hero h1 b {
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--cyan), var(--blue), #8b5cf6, var(--cyan));
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shine 6s linear infinite;
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+  .tagline { color: var(--muted); margin-top: 18px; font-size: 1.05rem; letter-spacing: .08em; }
+  .scroll-hint { position: absolute; bottom: 34px; color: var(--muted); font-size: .8rem; letter-spacing: .25em; text-transform: uppercase; text-align: center; animation: bob 2s ease-in-out infinite; }
+  .scroll-hint::after { content: ""; display: block; width: 18px; height: 18px; margin: 10px auto 0; border-right: 2px solid var(--cyan); border-bottom: 2px solid var(--cyan); transform: rotate(45deg); }
+  @keyframes bob { 50% { transform: translateY(10px); } }
+
+  /* Info cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; width: 100%; max-width: 960px; }
+  .card {
+    position: relative; text-align: center; padding: 44px 28px; border-radius: 22px;
+    background: linear-gradient(160deg, rgba(30,94,255,.22), rgba(3,6,15,.55));
+    border: 1px solid var(--line); backdrop-filter: blur(14px);
+    transition: transform .4s ease, box-shadow .4s ease, border-color .4s ease;
+    overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 22px; padding: 1px;
+    background: linear-gradient(135deg, var(--cyan), transparent 40%, var(--blue));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; opacity: .7; pointer-events: none;
+  }
+  .card:hover { transform: translateY(-10px) scale(1.03); box-shadow: 0 20px 60px rgba(30,94,255,.45); }
+  .card .ico { font-size: 1.8rem; margin-bottom: 8px; }
+  .card .k { color: var(--muted); font-size: .78rem; letter-spacing: .25em; text-transform: uppercase; }
+  .card .v { font-size: 2.6rem; font-weight: 700; margin-top: 10px;
+    background: linear-gradient(180deg, #fff, var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card .v.date { font-size: 2rem; }
+  .card .v small { font-size: 1.05rem; font-weight: 400; -webkit-text-fill-color: var(--muted); }
+
+  /* Family tree */
+  #tree h2 { font-weight: 200; font-size: clamp(2rem, 6vw, 3.6rem); margin-bottom: 50px; text-align: center; }
+  #tree h2 b { font-weight: 800; background: linear-gradient(90deg, var(--sky), #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tree { overflow-x: auto; width: 100%; padding: 10px 0 24px; }
+  .tree ul { display: flex; justify-content: center; padding-top: 28px; position: relative; list-style: none; }
+  .tree .root { padding-top: 0; min-width: max-content; margin: 0 auto; }
+  .tree li { list-style: none; position: relative; padding: 28px 10px 0; text-align: center; }
+  .tree li::before, .tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 28px; border-top: 2px solid var(--line); }
+  .tree li::after { right: auto; left: 50%; border-left: 2px solid var(--line); }
+  .tree li:only-child::before, .tree li:only-child::after { display: none; }
+  .tree li:only-child { padding-top: 0; }
+  .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+  .tree li:last-child::before { border-right: 2px solid var(--line); border-radius: 0 10px 0 0; }
+  .tree li:first-child::after { border-radius: 10px 0 0 0; }
+  .tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; border-left: 2px solid var(--line); height: 28px; }
+  .person {
+    display: inline-block; min-width: 140px; padding: 14px 20px; border-radius: 14px;
+    background: linear-gradient(160deg, rgba(56,189,248,.18), rgba(10,26,68,.7));
+    border: 1px solid var(--line); backdrop-filter: blur(10px);
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+  .person:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(56,189,248,.35); }
+  .person .n { font-weight: 600; }
+  .person .y { color: var(--muted); font-size: .8rem; }
+  .person.me { border-color: var(--cyan); background: linear-gradient(160deg, var(--blue), #4c1d95); box-shadow: 0 0 30px rgba(34,211,238,.5); }
+  .person.me .y { color: #cfe3ff; }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 40px 0; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<!-- Language switcher -->
+<div class="lang" role="group" aria-label="Language">
+  <button type="button" data-lang="tr">TR</button>
+  <button type="button" data-lang="en">EN</button>
+</div>
+
+<div class="bg bg1 on"></div>
+<div class="bg bg2"></div>
+<div class="bg bg3"></div>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+<div class="stars"></div>
+
+<!-- 1. NAME -->
+<section id="hero" data-bg="0">
+  <div class="label reveal" data-i18n="hello"></div>
+  <!-- NAME: replace the two words with your own name -->
+  <h1 class="reveal">Arden <b>Sözen</b></h1>
+  <div class="tagline reveal">ardensozen.com</div>
+  <div class="scroll-hint" data-i18n="scroll"></div>
+</section>
+
+<!-- 2. BIRTH DATE / WEIGHT / HEIGHT -->
+<section id="info" data-bg="1">
+  <div class="label reveal" data-i18n="about"></div>
+  <div class="cards">
+    <div class="card reveal from-left">
+      <div class="ico">🎂</div>
+      <div class="k" data-i18n="birth"></div>
+      <!-- BIRTH DATE: edit "birthVal" in the dictionary below (script) -->
+      <div class="v date" data-i18n="birthVal"></div>
+    </div>
+    <div class="card reveal">
+      <div class="ico">⚖️</div>
+      <div class="k" data-i18n="weight"></div>
+      <!-- WEIGHT: change the number in data-count -->
+      <div class="v"><span data-count="3110">3110</span> <small>g</small></div>
+    </div>
+    <div class="card reveal from-right">
+      <div class="ico">📏</div>
+      <div class="k" data-i18n="height"></div>
+      <!-- HEIGHT: change the number in data-count -->
+      <div class="v"><span data-count="49">49</span> <small>cm</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. FAMILY TREE -->
+<section id="tree" data-bg="2">
+  <div class="label reveal" data-i18n="family"></div>
+  <h2 class="reveal" data-i18n="treeTitle"></h2>
+  <div class="tree reveal">
+    <!-- Each <li> is a person. Add children with a nested <ul>. -->
+    <ul class="root">
+      <li>
+        <div class="person"><div class="n" data-i18n="grandfather"></div><div class="y">1940</div></div>
+        <ul>
+          <li>
+            <div class="person"><div class="n" data-i18n="father"></div><div class="y">1970</div></div>
+            <ul>
+              <li><div class="person me"><div class="n">Arden Sözen</div><div class="y">2026</div></div></li>
+              <li><div class="person"><div class="n" data-i18n="sibling"></div><div class="y">2003</div></div></li>
+            </ul>
+          </li>
+          <li>
+            <div class="person"><div class="n" data-i18n="uncle"></div><div class="y">1973</div></div>
+            <ul>
+              <li><div class="person"><div class="n" data-i18n="cousin"></div><div class="y">2001</div></div></li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<footer>© <span id="yr"></span> ardensozen.com · <span data-i18n="rights"></span></footer>
+
+<script>
+  /* ---------- Translations (edit your birth date here) ---------- */
+  const I18N = {
+    tr: {
+      desc: "Arden Sözen kişisel sayfası",
+      hello: "Merhaba, ben",
+      scroll: "Kaydır",
+      about: "Bilgiler",
+      birth: "Doğum Tarihi",
+      birthVal: "03.11.2026",
+      weight: "Kilo",
+      height: "Boy",
+      family: "Aile",
+      treeTitle: "Soy<b>ağacı</b>",
+      grandfather: "Büyükbaba",
+      father: "Baba",
+      sibling: "Kardeş",
+      uncle: "Amca",
+      cousin: "Kuzen",
+      rights: "Tüm hakları saklıdır."
+    },
+    en: {
+      desc: "Arden Sözen personal page",
+      hello: "Hi, I'm",
+      scroll: "Scroll",
+      about: "About",
+      birth: "Date of Birth",
+      birthVal: "Nov 3, 2026",
+      weight: "Weight",
+      height: "Height",
+      family: "Family",
+      treeTitle: "Family <b>Tree</b>",
+      grandfather: "Grandfather",
+      father: "Father",
+      sibling: "Sibling",
+      uncle: "Uncle",
+      cousin: "Cousin",
+      rights: "All rights reserved."
+    }
+  };
+
+  /* ---------- Language selection ----------
+     Priority: ?lang=tr|en  >  saved choice  >  domain
+     .com.tr -> Turkish, everything else (.com, github.io, localhost) -> English */
+  function pickLang() {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q && I18N[q]) return q;
+    try {
+      const saved = localStorage.getItem("lang");
+      if (saved && I18N[saved]) return saved;
+    } catch (e) {}
+    return location.hostname.toLowerCase().endsWith(".com.tr") ? "tr" : "en";
+  }
+
+  function setLang(lang, save) {
+    const dict = I18N[lang];
+    document.documentElement.lang = lang;
+    document.querySelector('meta[name="description"]').content = dict.desc;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      el.innerHTML = dict[el.dataset.i18n];
+    });
+    document.querySelectorAll(".lang button").forEach(b =>
+      b.classList.toggle("active", b.dataset.lang === lang));
+    if (save) { try { localStorage.setItem("lang", lang); } catch (e) {} }
+  }
+
+  document.querySelectorAll(".lang button").forEach(b =>
+    b.addEventListener("click", () => setLang(b.dataset.lang, true)));
+  setLang(pickLang(), false);
+
+  /* ---------- Page animations ---------- */
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  const bar = document.getElementById("progress");
+  addEventListener("scroll", () => {
+    const h = document.documentElement;
+    bar.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        const sibs = [...e.target.parentElement.children].filter(c => c.classList.contains("reveal"));
+        setTimeout(() => e.target.classList.add("show"), sibs.indexOf(e.target) * 160);
+        e.target.querySelectorAll("[data-count]").forEach(countUp);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.25 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  function countUp(el) {
+    const end = +el.dataset.count, t0 = performance.now(), dur = 1600;
+    (function step(t) {
+      const p = Math.min((t - t0) / dur, 1);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  const bgs = document.querySelectorAll(".bg");
+  const bgIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        bgs.forEach((b, i) => b.classList.toggle("on", i === +e.target.dataset.bg));
+      }
+    });
+  }, { threshold: 0.55 });
+  document.querySelectorAll("section[data-bg]").forEach(s => bgIO.observe(s));
+</script>
+</body>
+</html>
