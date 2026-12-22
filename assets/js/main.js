@@ -60,7 +60,7 @@ function pickLang() {
     const saved = localStorage.getItem("lang");
     if (saved && I18N[saved]) return saved;
   } catch (e) {}
-  return location.hostname.toLowerCase().endsWith(".com.tr") ? "tr" : "en";
+  return location.hostname.toLowerCase().endsWith(".com") ? "tr" : "en";
 }
 
 function setLang(lang, save) {
